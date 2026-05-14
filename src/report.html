@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专注度报告</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="report">
+
+  <!-- drag region at top -->
+  <div class="drag-bar" data-tauri-drag-region></div>
+  <button class="close-btn" onclick="closeMe()">✕</button>
+
+  <div class="pet-row">
+    <div class="pet" id="pet">🦊</div>
+    <div class="bubble" id="bubble">正在分析中，请稍候...</div>
+  </div>
+
+  <div class="score-ring" id="ring">
+    <span class="score-num" id="score-num">-</span>
+    <span class="score-denom">/ 10</span>
+  </div>
+
+  <p class="analysis-text" id="analysis"></p>
+  <p class="meta" id="ts"></p>
+  <p class="countdown" id="cd"></p>
+
+  <script>
+    const { invoke } = window.__TAURI__;
+    const { listen } = window.__TAURI__.event;
+    const { appWindow } = window.__TAURI__.window;
+
+    let cdTimer = null;
+
+    const SCORE_CONFIGS = [
+      { min: 8,  color: '#43a047', pet: '🎯', msg: '太棒了，专注度极高！' },
+      { min: 5,  color: '#fb8c00', pet: '😐', msg: '还不错，继续保持！' },
+      { min: 1,  color: '#e53935', pet: '😔', msg: '有点分心了，加把劲！' },
+      { min: -99, color: '#9e9e9e', pet: '🤔', msg: '数据获取异常' },
+    ];
+
+    function getConfig(score) {
+      return SCORE_CONFIGS.find(c => score >= c.min);
+    }
+
+    function render(report) {
+      if (!report) return;
+      const { score, analysis, timestamp } = report;
+      const cfg = getConfig(score);
+
+      document.getElementById('pet').textContent = cfg.pet;
+      document.getElementById('bubble').textContent = cfg.msg;
+      document.getElementById('ring').style.borderColor = cfg.color;
+      document.getElementById('score-num').textContent = score > 0 ? score : '?';
+      document.getElementById('score-num').style.color = cfg.color;
+      document.getElementById('analysis').textContent = analysis;
+      document.getElementById('ts').textContent = timestamp ? `📅 ${timestamp}` : '';
+
+      startCountdown(30);
+    }
+
+    function startCountdown(secs) {
+      clearInterval(cdTimer);
+      const el = document.getElementById('cd');
+      let n = secs;
+      const tick = () => {
+        el.textContent = `${n}s 后自动关闭`;
+        if (n <= 0) { clearInterval(cdTimer); closeMe(); }
+        n--;
+      };
+      tick();
+      cdTimer = setInterval(tick, 1000);
+    }
+
+    async function closeMe() {
+      clearInterval(cdTimer);
+      await appWindow.close();
+    }
+
+    async function load() {
+      const report = await invoke('get_report');
+      render(report);
+    }
+
+    listen('refresh', load);
+    load();
+  </script>
+</body>
+</html>

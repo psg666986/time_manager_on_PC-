@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Focus Pet</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="setup">
+
+  <div class="pet-row">
+    <div class="pet">🦊</div>
+    <div class="bubble">今天要做什么？<br>告诉我，我来帮你盯着！</div>
+  </div>
+
+  <div class="input-row">
+    <input
+      id="task"
+      type="text"
+      placeholder="例如：完成用户认证功能"
+      maxlength="100"
+      autofocus
+    />
+    <button class="primary" id="btn" onclick="confirmTask()">出发 🚀</button>
+  </div>
+
+  <script>
+    const { invoke } = window.__TAURI__;
+
+    async function confirmTask() {
+      const input = document.getElementById('task');
+      const task = input.value.trim();
+      if (!task) {
+        input.classList.remove('shake');
+        void input.offsetWidth; // reflow to restart animation
+        input.classList.add('shake');
+        return;
+      }
+      const btn = document.getElementById('btn');
+      btn.disabled = true;
+      btn.textContent = '加载中...';
+      try {
+        await invoke('set_task', { task });
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '出发 🚀';
+        console.error(e);
+      }
+    }
+
+    document.getElementById('task').addEventListener('keydown', e => {
+      if (e.key === 'Enter') confirmTask();
+    });
+  </script>
+</body>
+</html>
