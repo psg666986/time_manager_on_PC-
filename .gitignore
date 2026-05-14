@@ -1,0 +1,11 @@
+# 忽略虚拟环境目录
+venv/
+.venv/
+env/
+
+# 如果有配置文件（如 .env）
+.env
+
+# 忽略Python字节码
+__pycache__/
+*.py[cod]
